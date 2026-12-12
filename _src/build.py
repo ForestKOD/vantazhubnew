@@ -90,8 +90,11 @@ NAV = [('posluhy.html','Послуги'),('tsiny.html','Ціни'),('roboty.html
 
 def e(s): return html.escape(s, quote=True)
 
+EXTRA_LD = {}
+
 def head(page, title, desc):
     url = DOMAIN + ('' if page == 'index.html' else page)
+    extra_ld = ''.join(f'\n<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in EXTRA_LD.get(page, []))
     ld = {"@context":"https://schema.org","@type":"MovingCompany","name":"VANTAZH HUB","url":DOMAIN,
           "image":DOMAIN+"img/og.jpg","logo":DOMAIN+"img/logo.png","telephone":[PHONE1_T,PHONE2_T],
           "areaServed":[{"@type":"City","name":"Львів"},{"@type":"AdministrativeArea","name":"Львівська область"}],
@@ -124,7 +127,7 @@ def head(page, title, desc):
 <script>try{{if(sessionStorage.getItem('vh-shutter')==='1'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('arriving')}}catch(e){{}}</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-BR3HJHEDF2"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','G-BR3HJHEDF2');</script>
-<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
+<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>{extra_ld}
 </head>
 <body>
 <div class="shutter" aria-hidden="true"><img src="img/mark.png" alt=""></div>
@@ -160,7 +163,7 @@ def foot():
       <a class="brand" href="index.html"><img src="img/mark.png" alt="" width="56" height="34"><b>VANTAZH HUB</b></a>
       <p style="margin-top:18px">Вантажники, бус і підсобні роботи у Львові та Львівській області.</p>
     </div>
-    <div><h4>Сторінки</h4><ul>{''.join(f'<li><a href="{h}">{t}</a></li>' for h,t in NAV)}</ul></div>
+    <div><h4>Сторінки</h4><ul>{''.join(f'<li><a href="{h}">{t}</a></li>' for h,t in NAV)}<li><a href="demontazh-lviv.html">Демонтаж у Львові</a></li></ul></div>
     <div><h4>Зв’язок</h4><ul>
       <li><a href="tel:{PHONE1_T}">{PHONE1}</a></li><li><a href="tel:{PHONE2_T}">{PHONE2}</a></li>
       <li><a href="{TG}" target="_blank" rel="noopener">Telegram @yura03049</a></li><li><a href="{TG2}" target="_blank" rel="noopener">Telegram @maks_2089</a></li><li><a href="{WA}" target="_blank" rel="noopener">WhatsApp</a></li>
@@ -225,7 +228,8 @@ pages = {}
 # ---------------- HOME ----------------
 def from_html(p):
     return '<span class="from"><b class="q">за домовленістю</b></span>' if 'домовлен' in p else f'<span class="from">від<b>{p.replace("від ","")}</b></span>'
-svc_rows = ''.join(f'''<li><a href="posluhy.html#{s['id']}" data-img="img/{s['img']}-s.webp"><h3>{s['name']}</h3><p>{s['short']}</p><span class="svc-end">{from_html(s['price'])}<span class="go">{I['arrow']}</span></span></a></li>''' for s in SERVICES)
+def svc_href(s): return 'demontazh-lviv.html' if s['id'] == 'demontazh' else f"posluhy.html#{s['id']}"
+svc_rows = ''.join(f'''<li><a href="{svc_href(s)}" data-img="img/{s['img']}-s.webp"><h3>{s['name']}</h3><p>{s['short']}</p><span class="svc-end">{from_html(s['price'])}<span class="go">{I['arrow']}</span></span></a></li>''' for s in SERVICES)
 
 strip_pics = [('down','Бус із мішками після ремонту'),('dinosaur','Скульптура динозавра на маніпуляторі'),('third2','Демонтаж підлоги'),('first1','Будматеріали біля під’їзду'),('office','Меблі закріплені в бусі'),('gallery8','Газоблок у дворі'),('gallery2','Уламки плитки в кузові'),('slider2','Розвантаження мішків')]
 strip = ''.join(f'<figure><div class="ph">{pic(n,c,sizes="340px")}</div><figcaption>{c}</figcaption></figure>' for n,c in strip_pics)
@@ -307,7 +311,7 @@ blocks = ''.join(f'''<article class="sblock" id="{s['id']}">
   <div>
     <h2>{s['name']}</h2>
     <p class="lead">{s['long']}</p>
-    <ul class="incl">{''.join(f'<li>{x}</li>' for x in s['incl'])}</ul>
+    <ul class="incl">{''.join(f'<li>{x}</li>' for x in s['incl'])}</ul>{'<p style="margin:-12px 0 24px"><a href="demontazh-lviv.html">Детальніше про демонтаж у Львові →</a></p>' if s['id'] == 'demontazh' else ''}
     <div class="sb-price"><span class="p">Вартість<b>{s['price']}</b></span><a class="btn btn-o" href="kontakty.html?service={e(s['name'])}#form">Замовити</a></div>
   </div>
 </article>''' for s in SERVICES)
@@ -317,6 +321,36 @@ pages['posluhy.html'] = (
  'Послуги вантажників у Львові — VANTAZH HUB',
  'Вантажні роботи, підйом будматеріалів, спуск і вивіз будсміття, утилізація меблів, демонтаж, переїзди, складські роботи та вантажне таксі у Львові та області.',
  ph + f'<section class="sec-tight" style="padding-top:0"><div class="wrap">{blocks}</div></section>' + cta())
+
+# ---------------- DEMOLITION LANDING ----------------
+DEM_WHAT = [
+ ('Демонтаж підлоги', 'Знімаємо старе покриття, дошки, лаги та стяжку, щоб підготувати основу під новий ремонт.'),
+ ('Демонтаж плитки', 'Збиваємо плитку зі стін і підлоги у ванній, на кухні, в коридорі. Уламки одразу виносимо.'),
+ ('Демонтаж стяжки', 'Розбираємо стару стяжку до плити перекриття. Важке будсміття спускаємо з поверху самі.'),
+ ('Демонтаж перегородок', 'Розбираємо ненесучі перегородки, коли потрібно об’єднати кімнати чи змінити планування.'),
+ ('Демонтаж стелі', 'Знімаємо підвісні та старі стелі й обшивку, готуємо приміщення під нові роботи.'),
+ ('Демонтаж конструкцій', 'Розбираємо старі вбудовані конструкції, обшивку стін і все, що заважає ремонту.'),
+]
+DEM_FAQ = [
+ ('Скільки коштує демонтаж у Львові?', 'Ціна залежить від обсягу, матеріалу, поверху та наявності ліфта. Надішліть фото або опишіть задачу — назвемо орієнтовну вартість ще до початку роботи.'),
+ ('Ви вивозите сміття після демонтажу?', 'Так. Будсміття одразу спускаємо з поверху, завантажуємо й вивозимо своїм бусом. Великі обсяги — самоскидом.'),
+ ('Чи працюєте ви за межами Львова?', 'Так, виїжджаємо по всій Львівській області.'),
+ ('Як швидко можете приїхати?', 'Ми на зв’язку щодня, 24/7. Час виїзду погоджуємо під час розмови — подзвоніть або напишіть у Telegram чи WhatsApp.'),
+]
+dem_works = [('third2','Демонтаж підлоги'),('third1','Демонтаж стелі'),('gallery2','Уламки плитки в кузові'),('second3','Дерев’яні залишки після демонтажу'),('down','Бус, завантажений мішками після ремонту'),('down2','Самоскид із будсміттям')]
+DEM_TITLE = 'Демонтаж у Львові — підлога, плитка, стяжка, перегородки | VANTAZH HUB'
+DEM_DESC = 'Демонтажні роботи у Львові та області: демонтаж підлоги, плитки, стяжки, перегородок і стелі з виносом та вивозом будсміття. Ціна до початку роботи. 050 243 06 40.'
+EXTRA_LD['demontazh-lviv.html'] = [
+ {"@context":"https://schema.org","@type":"Service","name":"Демонтажні роботи у Львові","serviceType":"Демонтаж",
+  "description":DEM_DESC,"url":DOMAIN+"demontazh-lviv.html",
+  "provider":{"@type":"MovingCompany","name":"VANTAZH HUB","url":DOMAIN,"telephone":[PHONE1_T,PHONE2_T]},
+  "areaServed":[{"@type":"City","name":"Львів"},{"@type":"AdministrativeArea","name":"Львівська область"}]},
+ {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}} for q,a in DEM_FAQ]},
+ {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[
+  {"@type":"ListItem","position":1,"name":"Головна","item":DOMAIN},
+  {"@type":"ListItem","position":2,"name":"Послуги","item":DOMAIN+"posluhy.html"},
+  {"@type":"ListItem","position":3,"name":"Демонтаж у Львові","item":DOMAIN+"demontazh-lviv.html"}]},
+]
 
 # ---------------- PRICES ----------------
 ph = phead('Ціни', ['Ціни без', 'дрібного шрифту'], 'Базові тарифи та калькулятор, щоб прикинути бюджет. Точну суму назвемо після розмови: вона залежить від поверху, ліфта та обсягу.').replace('{extra}','')
@@ -390,6 +424,63 @@ pages['roboty.html'] = (
   <div class="lb-bar"><button class="rbtn" data-dir="prev" aria-label="Попереднє фото">{I['l']}</button><p></p><button class="rbtn" data-dir="next" aria-label="Наступне фото">{I['r']}</button></div>
 </div>
 ''' + cta())
+
+# demolition landing body (needs dims())
+dem_gallery = ''.join((lambda w,h: f'<figure class="work" data-cat="demontazh" data-full="img/{n}.webp" tabindex="0" role="button" aria-label="Відкрити фото: {e(cap)}"><img src="img/{n}-s.webp" width="{w}" height="{h}" alt="{e(cap)}" loading="lazy" decoding="async"><figcaption>{cap}</figcaption></figure>')(*dims(n)) for n,cap in dem_works)
+ph = phead('<a href="posluhy.html">Послуги</a> / Демонтаж', ['Демонтаж', 'у Львові'], 'Готуємо квартиру, будинок чи комерційне приміщення до ремонту: демонтуємо старе й одразу виносимо та вивозимо будсміття. Працюємо у Львові та по всій Львівській області.')
+ph = ph.replace('{extra}', f'<div class="btns" style="margin-top:28px"><a class="btn btn-o" href="tel:{PHONE1_T}">{I["phone"]} {PHONE1}</a><a class="btn btn-g" href="{TG}" target="_blank" rel="noopener">{I["tg"]} Надіслати фото об’єкта</a></div>')
+pages['demontazh-lviv.html'] = (
+ DEM_TITLE, DEM_DESC,
+ ph + f'''<section class="sec-tight" style="padding-top:0">
+  <div class="wrap">
+    <article class="sblock">
+      <div class="sb-img">{pic('third2','Демонтаж підлоги у Львові — бригада VANTAZH HUB')}</div>
+      <div>
+        <h2>Демонтаж під ключ: від першого удару до чистого приміщення</h2>
+        <p class="lead">Не треба шукати окремо демонтажників, вантажників і машину для сміття. Одна бригада розбирає, виносить мішки з будь-якого поверху й вивозить усе своїм бусом.</p>
+        <ul class="incl">
+          <li>Демонтаж підлоги, плитки, стяжки та покриттів</li>
+          <li>Розбирання ненесучих перегородок, стель і конструкцій</li>
+          <li>Спуск будсміття з поверху, з ліфтом чи без</li>
+          <li>Вивіз сміття нашим бусом, великі обсяги — самоскидом</li>
+        </ul>
+        <div class="sb-price"><span class="p">Вартість<b>за домовленістю</b></span><a class="btn btn-o" href="kontakty.html?service={e('Демонтажні роботи')}#form">Замовити демонтаж</a></div>
+      </div>
+    </article>
+  </div>
+</section>
+<section class="sec white">
+  <div class="wrap">
+    <div class="sec-head"><h2>Що демонтуємо</h2><p class="lead">Беремося за демонтажні роботи в квартирах, приватних будинках, офісах і магазинах у Львові та області.</p></div>
+    <div class="notes" style="margin-top:0">{''.join(f'<div><h3>{t}</h3><p>{d}</p></div>' for t,d in DEM_WHAT)}</div>
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head"><h2>Фото з наших об’єктів</h2><p class="lead">Реальні виїзди у Львові: демонтаж і вивіз сміття після нього.</p></div>
+    <div class="works" style="columns:3 240px">{dem_gallery}</div>
+    <div class="btns" style="margin-top:32px"><a class="btn btn-n" href="roboty.html">Усі наші роботи</a></div>
+  </div>
+</section>
+<section class="sec white">
+  <div class="wrap">
+    <div class="sec-head"><h2>Як замовити демонтаж</h2><p class="lead">Найшвидше — надіслати фото приміщення в месенджер, тоді ціну назвемо точніше.</p></div>
+    {steps()}
+  </div>
+</section>
+<section class="sec">
+  <div class="wrap">
+    <div class="sec-head"><h2>Часті питання</h2><p class="lead">Коротко про те, що зазвичай питають перед демонтажем.</p></div>
+    <div class="notes" style="margin-top:0;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">{''.join(f'<div><h3>{q}</h3><p>{a}</p></div>' for q,a in DEM_FAQ)}</div>
+    <p class="lead" style="margin-top:40px">Також допомагаємо з <a href="posluhy.html#pidyom">підйомом будматеріалів</a>, <a href="posluhy.html#smittya">вивозом будсміття</a> та <a href="posluhy.html#mebli">утилізацією старих меблів</a> — можна замовити разом із демонтажем.</p>
+  </div>
+</section>
+<div class="lb" role="dialog" aria-modal="true" aria-label="Перегляд фото">
+  <button class="rbtn lb-x" aria-label="Закрити">{I['x']}</button>
+  <img alt="">
+  <div class="lb-bar"><button class="rbtn" data-dir="prev" aria-label="Попереднє фото">{I['l']}</button><p></p><button class="rbtn" data-dir="next" aria-label="Наступне фото">{I['r']}</button></div>
+</div>
+''' + cta('Потрібен демонтаж?', 'Опишіть приміщення або надішліть фото — назвемо орієнтовну ціну й погодимо час виїзду.'))
 
 # ---------------- REVIEWS ----------------
 ph = phead('Відгуки', ['Що кажуть', 'клієнти'], 'Відгуки людей, яким ми допомогли з переїздом, ремонтом чи вивозом. Працювали з нами? Залиште свій — нам це дуже допомагає.').replace('{extra}', '<div class="btns" style="margin-top:28px"><a class="btn btn-o" href="#leave">Залишити відгук</a></div>')
@@ -496,7 +587,7 @@ for fn,(t,d,body) in pages.items():
     with open(f'{OUT}/{fn}','w') as f: f.write(head(fn,t,d) + body + foot())
 
 # sitemap / robots / CNAME / 404
-today='2026-10-15'
+today='2026-12-12'
 sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(
     f'  <url><loc>{DOMAIN}{"" if fn=="index.html" else fn}</loc><lastmod>{today}</lastmod><priority>{"1.0" if fn=="index.html" else "0.8"}</priority></url>\n' for fn in pages) + '</urlset>\n'
 open(f'{OUT}/sitemap.xml','w').write(sm)
